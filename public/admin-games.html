@@ -46,7 +46,7 @@ input[type=text],input[type=number]{width:100%;padding:9px 11px;border-radius:10
 (function(){
 var $=function(s){return document.querySelector(s)};
 var G=null,IM={};
-var NM={memory:'🧠 মেমোরি ম্যাচ',quiz:'❓ কুইজ রাশ',coin:'🪙 কয়েন ক্যাচার',tap:'⚡ ট্যাপ রাশ'};
+var NM={memory:'🧠 মেমোরি ম্যাচ',quiz:'❓ কুইজ রাশ',coin:'🪙 কয়েন ক্যাচার',tap:'⚡ ট্যাপ রাশ',bubble:'🫧 বাবল শুটার',ludo:'🎲 লুডো',carrom:'🎯 ক্যারম বোর্ড',snake:'🐍 সাপ'};
 var KIND={cover:'বাইরের ছবি (লবির কার্ডে, ১৬:৯ ভালো)',hero:'ভেতরের ছবি (গেমের পেজের উপরে, চওড়া ভালো)'};
 function toast(m,bad){var t=$('#toast');t.textContent=m;t.className='toast'+(bad?' er':'');t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},2600)}
 async function api(p,b){
