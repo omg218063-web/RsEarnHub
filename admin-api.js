@@ -181,7 +181,7 @@ module.exports = function (app, d) {
   }));
 
   // ---------- গেম টুর্নামেন্ট: সেটিং ও ছবি ----------
-  const GAME_IDS = ['memory', 'quiz', 'coin', 'tap'];
+  const GAME_IDS = ['memory', 'quiz', 'coin', 'tap', 'bubble', 'ludo', 'carrom', 'snake'];
   const GDEF = { on: true, attempts: 5, minPlays: 3, prizes: [100, 60, 40, 20, 20, 10, 10, 10, 10, 10], games: { memory: true, quiz: true, coin: true, tap: true } };
   const imgS = new mongoose.Schema({ game: String, kind: String, data: String, v: Number });
   imgS.index({ game: 1, kind: 1 }, { unique: true });
