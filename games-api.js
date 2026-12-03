@@ -295,4 +295,6 @@ module.exports = function (app, d) {
 
   console.log('গেম API প্রস্তুত');
 };
+try { require('./games2-api')(app, d); } catch (e) { console.error('[নতুন গেম] চালু হয়নি: ' + e.message); }
+  try { require('./pwa')(app, d); } catch (e) { console.error('[PWA] চালু হয়নি: ' + e.message); }
 module.exports.helpers = { weekKey, weekEndMs, judge, BANK, GAMES };
