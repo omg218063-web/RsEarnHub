@@ -1,22 +1,16 @@
 {
-  "name": "rs-pay",
-  "version": "2.0.0",
-  "private": true,
-  "description": "RS PAY - mobile recharge, data/minute packs, Free Fire top-up and bill pay platform",
+  "name": "rsearnhub",
+  "version": "1.0.0",
+  "description": "EarnHub - SMM Panel and Free Income",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=18"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "connect-mongo": "^5.1.0",
-    "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
-    "express-session": "^1.18.1",
-    "helmet": "^8.0.0",
-    "mongoose": "^8.9.5"
+    "express": "^4.19.2",
+    "mongoose": "^8.5.0"
   }
 }
