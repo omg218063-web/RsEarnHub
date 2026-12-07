@@ -294,7 +294,8 @@ module.exports = function (app, d) {
   setTimeout(() => settle().catch(() => {}), 20000);
 
   console.log('গেম API প্রস্তুত');
-};
-try { require('./games2-api')(app, d); } catch (e) { console.error('[নতুন গেম] চালু হয়নি: ' + e.message); }
+  // নতুন গেম (বাবল শুটার, লুডো, ক্যারম, সাপ) ও ফোনে অ্যাপ ইনস্টলের ব্যবস্থা
+  try { require('./games2-api')(app, d); } catch (e) { console.error('[নতুন গেম] চালু হয়নি: ' + e.message); }
   try { require('./pwa')(app, d); } catch (e) { console.error('[PWA] চালু হয়নি: ' + e.message); }
+};
 module.exports.helpers = { weekKey, weekEndMs, judge, BANK, GAMES };
