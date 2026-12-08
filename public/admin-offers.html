@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EarnHub – অফার ও কোম্পানি</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Sora:wght@600;800&display=swap">
+<style>
+:root{--bg:#0a0b1e;--bg2:#12143a;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--tx:#eef0ff;--mut:#9aa0cf;--cy:#2de2e6;--gd:#ffc93c;--ok:#4be38a;--rd:#ff6b8a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:radial-gradient(800px 460px at 90% -10%,#1a3a8e44,transparent),var(--bg);color:var(--tx);font-family:"Hind Siliguri",system-ui,sans-serif;line-height:1.5;min-height:100vh;padding-bottom:40px}
+h1,h2,h3{font-family:Sora,"Hind Siliguri",sans-serif;margin:0}
+.app{max-width:720px;margin:0 auto;padding:0 14px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.btn{border:0;cursor:pointer;font:600 14px "Hind Siliguri",sans-serif;color:#06112a;padding:8px 16px;border-radius:10px;background:linear-gradient(180deg,#6ff3f5,var(--cy));box-shadow:0 3px 0 #138a90;text-decoration:none;display:inline-block}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #138a90}
+.btn.ok{background:linear-gradient(180deg,#8ff0b4,var(--ok));box-shadow:0 3px 0 #1a9a52}
+.btn.rd{background:linear-gradient(180deg,#ff9bb0,var(--rd));box-shadow:0 3px 0 #a3283f;color:#2a0510}
+.btn.gh{background:var(--card);color:var(--tx);box-shadow:none;border:1px solid var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input[type=text],input[type=number],input[type=password],select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#0a0c2e;color:var(--tx);font:15px "Hind Siliguri",sans-serif}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px;margin:10px 0 0;cursor:pointer}
+.sw input{width:18px;height:18px;accent-color:var(--cy)}
+.badge{padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.b1{background:#4be38a22;color:var(--ok)}.b0{background:#ff6b8a22;color:var(--rd)}.b2{background:#ffc93c22;color:var(--gd)}
+.code{font-family:ui-monospace,monospace;word-break:break-all;background:#0a0c2e;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;margin-top:6px}
+.lg{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lg:last-child{border-bottom:0}
+details{margin-top:10px}summary{cursor:pointer;color:var(--cy);font-size:14px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ok);color:#04230f;padding:9px 20px;border-radius:99px;font-weight:600;display:none;z-index:30;max-width:92%;text-align:center}
+.toast.er{background:var(--rd);color:#2a0510}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><h2>🧩 অফার ও কোম্পানি</h2><a class="btn gh" href="/admin">← অ্যাডমিন</a></header>
+  <div class="card">
+    <b>কীভাবে কাজ করে (৩ ধাপ)</b>
+    <div class="mut" style="margin-top:6px">১. নিচে "নতুন কোম্পানি" চেপে কোম্পানির নাম, অফারওয়াল লিংক, API Key ও Secret বসান। লিংকে ইউজারের আইডির জায়গায় <b>{uid}</b> লিখুন।<br>২. সেভ করলে যে "পোস্টব্যাক লিংক" দেখাবে, ওটা কোম্পানির ড্যাশবোর্ডের Postback/Callback ঘরে বসান। লিংকের <b>{…}</b> অংশগুলো কোম্পানির নিজের নামে বদলে নিন (তাদের ডকুমেন্টে লেখা থাকে)।<br>৩. ইউজার অফার শেষ করলে কোম্পানি এই লিংকে খবর পাঠায়, আর ইউজারের অ্যাকাউন্টে নিজে রেড ডায়মন্ড যোগ হয়।</div>
+  </div>
+  <div id="ls"><div class="mut">লোড হচ্ছে...</div></div>
+  <div id="fm"></div>
+  <h3 style="margin:18px 0 8px;font-size:17px">সাম্প্রতিক পোস্টব্যাকের ফলাফল</h3>
+  <div class="card" id="lg"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var L=[],LOG=[],E=null;
+var CAT={high:'💎 দামি অ্যাড',low:'🪙 কম দামি অ্যাড',soft:'💻 সফটওয়্যার',app:'📱 অ্যাপ ডাউনলোড',insta:'📸 ইনস্টাগ্রাম',video:'▶️ ভিডিও',survey:'📝 সার্ভে'};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+function fm(n){return Number(n||0).toFixed(2).replace(/\.?0+$/,'')}
+function dt(d){return new Date(d).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function toast(m,bad){var t=$('#toast');t.textContent=m;t.className='toast'+(bad?' er':'');t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},2800)}
+async function api(p,b){
+  var r=await fetch(p,{method:b!==undefined?'POST':'GET',headers:{'Content-Type':'application/json'},body:b!==undefined?JSON.stringify(b):undefined,credentials:'same-origin'});
+  var d={};try{d=await r.json()}catch(e){}
+  if(r.status===401){toast('অ্যাডমিন লগইন শেষ। আবার ঢুকুন।',true);setTimeout(function(){location.href='/'},1500);throw new Error('login')}
+  if(!r.ok||d.ok===false)throw new Error(d.msg||('সমস্যা হয়েছে ('+r.status+')'));
+  return d;
+}
+function pbLink(p){
+  return location.origin+'/api/offers/postback/'+(p.slug||'কোম্পানির-লিংক-নাম')+'?'+(p.uidParam||'uid')+'={user_id}&'+(p.amountParam||'amount')+'={payout}&'+(p.txParam||'txid')+'={transaction_id}&'+(p.statusParam||'status')+'={status}&'+(p.secretParam||'secret')+'=আপনার_সিক্রেট';
+}
+function listHtml(){
+  if(!L.length)return '<div class="card mut">এখনো কোনো কোম্পানি যোগ করা হয়নি।</div>';
+  return L.map(function(p){
+    return '<div class="card"><div class="row"><div><b>'+esc(p.icon)+' '+esc(p.name)+'</b> <span class="badge '+(p.on?'b1':'b0')+'">'+(p.on?'চালু':'বন্ধ')+'</span> '+(p.hasSecret?'<span class="badge b1">সিক্রেট সেট ✅</span>':'<span class="badge b2">সিক্রেট নেই ⚠️</span>')+'<div class="mut">'+esc(CAT[p.cat]||p.cat)+' · শেয়ার '+(p.unit==='usd'?fm(p.share)+'%':'পয়েন্ট ×'+fm(p.ptsMult))+' · এ পর্যন্ত '+p.conversions+'টা অফার, ♦'+fm(p.paid)+' দেওয়া হয়েছে</div></div><div><button class="btn" data-edit="'+esc(p.slug)+'">সম্পাদনা</button> <button class="btn rd" data-del="'+esc(p.slug)+'">মুছুন</button></div></div></div>';
+  }).join('')+'<button class="btn ok" data-new="1">+ নতুন কোম্পানি</button>';
+}
+function inp(id,label,val,type,ph,ro){return '<div><label>'+label+'</label><input id="'+id+'" type="'+(type||'text')+'"'+(type==='number'?' step="any"':'')+' value="'+esc(val)+'" placeholder="'+esc(ph||'')+'"'+(ro?' readonly':'')+'></div>'}
+function formHtml(){
+  if(!E)return L.length?'':'<button class="btn ok" data-new="1">+ নতুন কোম্পানি</button>';
+  var p=E,isNew=!p.slug,opts=Object.keys(CAT).map(function(k){return '<option value="'+k+'"'+(p.cat===k?' selected':'')+'>'+CAT[k]+'</option>'}).join('');
+  return '<div class="card" style="border-color:var(--cy)"><b style="font-size:17px">'+(isNew?'নতুন কোম্পানি':'সম্পাদনা: '+esc(p.name))+'</b>'+
+    '<div class="grid">'+inp('f_name','কোম্পানির নাম',p.name,'text','যেমন: AdGate')+'<div><label>ক্যাটাগরি (টাস্ক পেজের কোন বাটনে দেখাবে)</label><select id="f_cat">'+opts+'</select></div></div>'+
+    '<div class="grid">'+inp('f_icon','আইকন (একটা ইমোজি)',p.icon||'🎁','text','🎁')+inp('f_slug','লিংকের নাম (ইংরেজিতে, পরে বদলানো যায় না)',p.slug||'','text','যেমন: adgate',!isNew)+'</div>'+
+    inp('f_desc','ছোট বিবরণ (ইউজার দেখবে)',p.desc,'text','যেমন: অ্যাপ ইনস্টল করে ডায়মন্ড জিতুন')+
+    inp('f_url','অফারওয়াল লিংক (https://… এবং ইউজার আইডির জায়গায় {uid})',p.wallUrl,'text','https://wall.example.com/?pub=123&user={uid}')+
+    '<div class="grid">'+inp('f_key','API Key / Publisher ID (লিংকে {key} লিখলে এটা বসবে)',p.key,'text','')+'<div><label>Secret '+(p.hasSecret?'(সেট আছে, বদলাতে চাইলে নতুনটা লিখুন)':'(কমপক্ষে ৮ অক্ষর)')+'</label><input id="f_secret" type="password" placeholder="'+(p.hasSecret?'••••••••':'সিক্রেট লিখুন')+'" autocomplete="new-password"></div></div>'+
+    '<div class="grid"><div><label>কোম্পানি কীসে পেমেন্ট জানায়</label><select id="f_unit"><option value="usd"'+(p.unit!=='pts'?' selected':'')+'>ডলারে ($)</option><option value="pts"'+(p.unit==='pts'?' selected':'')+'>পয়েন্টে</option></select></div>'+inp('f_share','ইউজার কত % পাবে (ডলার হলে)',p.share==null?50:p.share,'number')+'</div>'+
+    '<div class="grid">'+inp('f_pts','১ পয়েন্টে কত ডায়মন্ড (পয়েন্ট হলে)',p.ptsMult==null?1:p.ptsMult,'number')+inp('f_max','একটা অফারে সর্বোচ্চ কত ডায়মন্ড',p.maxReward==null?5000:p.maxReward,'number')+'</div>'+
+    '<label class="sw"><input type="checkbox" id="f_on"'+(p.on===false?'':' checked')+'> চালু</label>'+
+    '<details><summary>উন্নত: কোম্পানির পোস্টব্যাকের প্যারামিটারের নাম (সাধারণত বদলাতে হয় না)</summary><div class="grid">'+inp('f_uid','ইউজার আইডির নাম',p.uidParam||'uid')+inp('f_amt','পরিমাণের নাম',p.amountParam||'amount')+inp('f_tx','লেনদেন নম্বরের নাম',p.txParam||'txid')+inp('f_st','অবস্থার নাম',p.statusParam||'status')+inp('f_sc','সিক্রেটের নাম',p.secretParam||'secret')+'</div></details>'+
+    '<div style="margin-top:12px"><b>আপনার পোস্টব্যাক লিংক (কোম্পানির ড্যাশবোর্ডে বসান)</b><div class="code" id="lk">'+esc(pbLink(p))+'</div><div class="mut" style="margin-top:6px">{user_id}, {payout}, {transaction_id}, {status} কোম্পানির নিজের নামে বদলান (তাদের ডকুমেন্টে "macros" বা "postback parameters" লেখা থাকে)। শেষে "আপনার_সিক্রেট" জায়গায় ওপরের Secret বসান।</div></div>'+
+    '<div class="row" style="margin-top:14px"><button class="btn ok" id="sv" style="padding:11px 24px;font-size:16px">💾 সেভ করুন</button><button class="btn gh" data-cancel="1">বাতিল</button></div></div>';
+}
+function logHtml(){
+  if(!LOG.length)return '<div class="mut">এখনো কোনো পোস্টব্যাক আসেনি।</div>';
+  return LOG.map(function(l){return '<div class="lg"><span class="badge '+(l.ok?'b1':'b0')+'">'+(l.ok?'সফল':'ব্যর্থ')+'</span> <b>'+esc(l.provider)+'</b> · '+esc(l.reason)+'<div class="mut">'+dt(l.at)+' · ইউজার '+esc(l.uid)+' · নম্বর '+esc(l.txid)+' · পরিমাণ '+esc(l.amount)+'</div></div>'}).join('');
+}
+function draw(){$('#ls').innerHTML=listHtml();$('#fm').innerHTML=formHtml();$('#lg').innerHTML=logHtml();bind()}
+function bind(){
+  ['f_slug','f_uid','f_amt','f_tx','f_st','f_sc'].forEach(function(id){
+    var e=$('#'+id);if(!e)return;
+    e.oninput=function(){
+      var q=function(i,d){var x=$('#'+i);return x&&x.value.trim()?x.value.trim():d};
+      var p={slug:q('f_slug',E&&E.slug||''),uidParam:q('f_uid','uid'),amountParam:q('f_amt','amount'),txParam:q('f_tx','txid'),statusParam:q('f_st','status'),secretParam:q('f_sc','secret')};
+      $('#lk').textContent=pbLink(p);
+    };
+  });
+}
+async function load(){var d=await api('/api/admin/offers');L=d.items;LOG=d.logs;draw()}
+async function save(){
+  var b=this,isNew=!E.slug,v=function(i){return $('#'+i).value};
+  if(isNew&&!v('f_secret')){toast('Secret লিখুন।',true);return}
+  b.disabled=true;
+  try{
+    var r=await api('/api/admin/offers',{slug:v('f_slug'),name:v('f_name'),cat:v('f_cat'),icon:v('f_icon'),desc:v('f_desc'),wallUrl:v('f_url'),key:v('f_key'),secret:v('f_secret'),unit:v('f_unit'),share:v('f_share'),ptsMult:v('f_pts'),maxReward:v('f_max'),on:$('#f_on').checked,uidParam:v('f_uid'),amountParam:v('f_amt'),txParam:v('f_tx'),statusParam:v('f_st'),secretParam:v('f_sc')});
+    toast('সেভ হয়েছে');
+    await load();
+    E=L.filter(function(x){return x.slug===r.slug})[0]||null;
+    draw();window.scrollTo(0,document.body.scrollHeight);
+  }catch(x){if(x.message!=='login')toast(x.message,true);b.disabled=false}
+}
+document.addEventListener('click',async function(e){
+  var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.new){E={cat:'high',icon:'🎁',unit:'usd',share:50,ptsMult:1,maxReward:5000,on:true};draw();window.scrollTo(0,document.body.scrollHeight);return}
+  if(t.dataset.edit){E=L.filter(function(x){return x.slug===t.dataset.edit})[0];draw();window.scrollTo(0,document.body.scrollHeight);return}
+  if(t.dataset.cancel){E=null;draw();return}
+  if(t.dataset.del){if(!confirm('এই কোম্পানি মুছে ফেলবেন? (আগের জমা হওয়া ডায়মন্ড থাকবে)'))return;
+    try{await api('/api/admin/offers/delete',{slug:t.dataset.del});toast('মুছে গেছে');E=null;await load()}catch(x){if(x.message!=='login')toast(x.message,true)}return}
+  if(t.id==='sv'){save.call(t)}
+});
+load().catch(function(x){if(x.message!=='login')$('#ls').innerHTML='<div class="card mut">'+esc(x.message)+'</div>'});
+})();
+</script>
+</body>
+            </html>
