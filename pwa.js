@@ -1,4 +1,4 @@
-// pwa.js - সাইটকে ফোনে অ্যাপের মতো ইনস্টল করার ব্যবস্থা (PWA) এবং নতুন গেম যুক্ত করার হুক
+// pwa.js - সাইটকে ফোনে অ্যাপের মতো ইনস্টল করার ব্যবস্থা (PWA) এবং নতুন গেম/অফার যুক্ত করার হুক
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -96,7 +96,7 @@ function patchGames(html) {
   return html;
 }
 
-module.exports = function (app) {
+module.exports = function (app, d) {
   const pub = path.join(__dirname, 'public');
   const icons = {};
   [192, 512].forEach(function (s) {
@@ -112,20 +112,23 @@ module.exports = function (app) {
   });
   app.get('/pwa-client.js', function (req, res) { res.set('Content-Type', 'application/javascript'); res.set('Cache-Control', 'no-cache'); res.send('(' + clientFn.toString() + ')();'); });
 
+  // কোম্পানির অফার (অফারওয়াল ও পোস্টব্যাক) ব্যবস্থা
+  try { require('./offers-api')(app, d); } catch (e) { console.error('[অফার] চালু হয়নি: ' + e.message); }
+
   function serve(file, o) {
     return function (req, res, next) {
       fs.readFile(path.join(pub, file), 'utf8', function (err, html) {
         if (err) return next();
         if (o.games) html = patchGames(html);
         html = html.replace('</head>', function () { return '<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0a0b1e"><link rel="apple-touch-icon" href="/icon-192.png">\n</head>'; });
-        html = html.replace('</body>', function () { return (o.gate ? '<script src="/admin-gate.js"></script>' : '') + '<script src="/pwa-client.js"></script></body>'; });
+        html = html.replace('</body>', function () { return (o.gate ? '<script src="/admin-gate.js"></script>' : '') + (o.offers ? '<script src="/offers-ui.js"></script>' : '') + '<script src="/pwa-client.js"></script></body>'; });
         res.type('html').send(html);
       });
     };
   }
   app.get(['/', '/index.html'], serve('index.html', {}));
   app.get('/games.html', serve('games.html', { games: true }));
-  app.get(['/free', '/free.html'], serve('free.html', { gate: true }));
+  app.get(['/free', '/free.html'], serve('free.html', { gate: true, offers: true }));
   app.get(['/smm', '/smm.html'], serve('smm.html', { gate: true }));
   console.log('PWA প্রস্তুত (অ্যাপ ইনস্টল চালু)');
 };
