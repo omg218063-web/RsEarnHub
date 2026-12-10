@@ -1,4 +1,4 @@
-// pwa.js - সাইটকে ফোনে অ্যাপের মতো ইনস্টল করার ব্যবস্থা (PWA) এবং নতুন গেম/অফার যুক্ত করার হুক
+// pwa.js - সাইটকে ফোনে অ্যাপের মতো ইনস্টল করার ব্যবস্থা (PWA), APK ডাউনলোড, নতুন গেম/অফার যুক্ত করার হুক
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -55,6 +55,23 @@ function clientFn() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   if (standalone) return;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  // ল্যান্ডিং পেজে APK ডাউনলোডের বাটন (APK ফাইল বসানো থাকলে)
+  function apkBtn() {
+    var h = document.querySelector('.hero');
+    if (ios || !h || h.querySelector('#eh-apk')) return;
+    fetch('/app.apk', { method: 'HEAD' }).then(function (r) {
+      if (!r.ok || h.querySelector('#eh-apk')) return;
+      var w = document.createElement('div');
+      w.id = 'eh-apk';
+      w.style.cssText = 'margin-top:20px';
+      w.innerHTML = '<a href="/app.apk" download="EarnHub.apk" style="display:inline-block;text-decoration:none;font-weight:700;font-size:17px;font-family:inherit;color:#06112a;background:linear-gradient(180deg,#6ff3f5,#2de2e6);padding:14px 30px;border-radius:14px;box-shadow:0 6px 0 #138a90,0 12px 24px #2de2e644">📲 অ্যাপ ডাউনলোড করুন (APK)</a><div style="color:#9aa0cf;font-size:13px;margin-top:10px">ডাউনলোড শেষে ফাইলটা খুলে "ইনস্টল" চাপুন। "অজানা উৎস" অনুমতি চাইলে অনুমতি দিন।</div>';
+      h.appendChild(w);
+    }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apkBtn); else apkBtn();
+
   var dp = null, btn = null;
   function show() {
     if (btn || !document.body) return;
@@ -65,13 +82,13 @@ function clientFn() {
     btn.onclick = function (e) {
       if (e.target.id === 'eh-x') { try { localStorage.setItem('eh_pwa_no', '1'); } catch (x) {} btn.remove(); btn = null; return; }
       if (dp) { dp.prompt(); dp.userChoice.then(function () { dp = null; if (btn) { btn.remove(); btn = null; } }); }
-      else alert(/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'Safari-তে নিচের শেয়ার বাটন চেপে "Add to Home Screen" বেছে নিন।' : 'ব্রাউজারের মেনু (⋮) খুলে "Install app" বা "হোম স্ক্রিনে যোগ করুন" চাপুন।');
+      else alert(ios ? 'Safari-তে নিচের শেয়ার বাটন চেপে "Add to Home Screen" বেছে নিন।' : 'ব্রাউজারের মেনু (⋮) খুলে "Install app" বা "হোম স্ক্রিনে যোগ করুন" চাপুন।');
     };
     document.body.appendChild(btn);
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dp = e; show(); });
   window.addEventListener('appinstalled', function () { if (btn) { btn.remove(); btn = null; } });
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show(); }
+  if (ios) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show(); }
 }
 
 // games.html-এ নতুন গেম জোড়ার হুক (সার্ভার পাতা পাঠানোর সময় বসায়, ফাইল বদলাতে হয় না)
@@ -112,6 +129,21 @@ module.exports = function (app, d) {
   });
   app.get('/pwa-client.js', function (req, res) { res.set('Content-Type', 'application/javascript'); res.set('Cache-Control', 'no-cache'); res.send('(' + clientFn.toString() + ')();'); });
 
+  // APK ডাউনলোড: public/earnhub.apk ফাইল বসালেই চালু হয়
+  const apk = path.join(pub, 'earnhub.apk');
+  app.get('/app.apk', function (req, res) {
+    if (!fs.existsSync(apk)) return res.status(404).type('text/plain; charset=utf-8').send('অ্যাপ ফাইল এখনো বসানো হয়নি।');
+    res.set('Cache-Control', 'no-cache');
+    res.download(apk, 'EarnHub.apk');
+  });
+  // অ্যাপ পুরো পর্দায় (ব্রাউজারের ঠিকানা বার ছাড়া) খোলার যাচাই-ফাইল (PWABuilder-এর দেওয়া assetlinks.json)
+  app.get('/.well-known/assetlinks.json', function (req, res, next) {
+    const f = path.join(pub, 'assetlinks.json');
+    if (!fs.existsSync(f)) return next();
+    res.set('Content-Type', 'application/json');
+    res.sendFile(f);
+  });
+
   // কোম্পানির অফার (অফারওয়াল ও পোস্টব্যাক) ব্যবস্থা
   try { require('./offers-api')(app, d); } catch (e) { console.error('[অফার] চালু হয়নি: ' + e.message); }
 
@@ -130,6 +162,6 @@ module.exports = function (app, d) {
   app.get('/games.html', serve('games.html', { games: true }));
   app.get(['/free', '/free.html'], serve('free.html', { gate: true, offers: true }));
   app.get(['/smm', '/smm.html'], serve('smm.html', { gate: true }));
-  console.log('PWA প্রস্তুত (অ্যাপ ইনস্টল চালু)');
+  console.log('PWA প্রস্তুত (অ্যাপ ইনস্টল ও APK ডাউনলোড চালু)');
 };
 module.exports.helpers = { png, patchGames, PATCHES };
