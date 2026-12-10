@@ -33,12 +33,22 @@ function calcReward(p, amt, cfg) {
   r = Math.round(r * 100) / 100;
   return Math.min(r, Number(p.maxReward) || 5000);
 }
+// AdGem-এর যাচাই-চিহ্ন (verifier): লিংকের শেষের &verifier=… বাদ দিয়ে বাকি পুরো লিংকের HMAC-SHA256, Postback Key দিয়ে
+function verifyAdgem(originalUrl, host, key) {
+  const u = String(originalUrl), i = u.lastIndexOf('&verifier=');
+  if (i < 0) return false;
+  const given = u.slice(i + 10).split('&')[0].toLowerCase(), base = u.slice(0, i);
+  return ['https://', 'http://'].some((pre) => {
+    const mac = crypto.createHmac('sha256', key).update(pre + host + base).digest('hex');
+    return mac.length === given.length && safeEq(mac, given);
+  });
+}
 
 // ফোনে (Free Income-এর টাস্ক পেজে) ক্যাটাগরি বার ও অফার তালিকা বসানোর স্ক্রিপ্ট
 function uiFn() {
   var view = document.getElementById('view');
   if (!view) return;
-  var CATS = { easy: ['⚡', 'সহজ টাস্ক'], high: ['💎', 'দামি অ্যাড'], low: ['🪙', 'কম দামি অ্যাড'], soft: ['💻', 'সফটওয়্যার'], app: ['📱', 'অ্যাপ ডাউনলোড'], insta: ['📸', 'ইনস্টাগ্রাম'], video: ['▶️', 'ভিডিও'], survey: ['📝', 'সার্ভে'] };
+  var CATS = { easy: ['⚡', 'সহজ টাস্ক'], high: ['💎', 'দামি টাস্ক'], low: ['🪙', 'কম দামি টাস্ক'], soft: ['💻', 'সফটওয়্যার'], app: ['📱', 'অ্যাপ ডাউনলোড'], insta: ['📸', 'ইনস্টাগ্রাম'], video: ['▶️', 'ভিডিও'], survey: ['📝', 'সার্ভে'] };
   var cat = 'easy', offers = null;
   var st = document.createElement('style');
   st.textContent = '.oc{display:flex;gap:8px;overflow-x:auto;margin:10px 0 12px;padding-bottom:2px;scrollbar-width:none}.oc::-webkit-scrollbar{display:none}.oc button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--mut);font:600 14px "Hind Siliguri",sans-serif;padding:8px 14px;border-radius:99px;cursor:pointer;white-space:nowrap}.oc button.on{background:linear-gradient(135deg,#6a2cc9,#c2268a);color:#fff;border-color:transparent;box-shadow:0 4px 14px #c2268a66}.ocard{animation:in .4s ease both}';
@@ -100,6 +110,7 @@ module.exports = function (app, d) {
     wallUrl: String, key: String, secret: String,
     unit: { type: String, default: 'usd' }, share: { type: Number, default: 50 }, ptsMult: { type: Number, default: 1 }, maxReward: { type: Number, default: 5000 },
     on: { type: Boolean, default: true },
+    mode: { type: String, default: 'secret' }, txPerUser: { type: Boolean, default: false },
     uidParam: { type: String, default: 'uid' }, amountParam: { type: String, default: 'amount' }, txParam: { type: String, default: 'txid' }, statusParam: { type: String, default: 'status' }, secretParam: { type: String, default: 'secret' },
     createdAt: { type: Date, default: Date.now }
   }));
@@ -133,10 +144,14 @@ module.exports = function (app, d) {
     const g = (k, def) => String(q[(p && p[k]) || def] == null ? '' : q[(p && p[k]) || def]);
     const note = (ok, reason) => Log.create({ provider: slug, ok, reason, uid: g('uidParam', 'uid').slice(0, 40), txid: g('txParam', 'txid').slice(0, 80), amount: g('amountParam', 'amount').slice(0, 20) }).catch(() => {});
     if (!p || !p.on) { await note(false, 'কোম্পানি পাওয়া যায়নি বা বন্ধ আছে'); return res.status(404).send('NOT FOUND'); }
-    if (!p.secret || !safeEq(g('secretParam', 'secret'), p.secret)) { await note(false, 'সিক্রেট মেলেনি'); return res.status(403).send('FORBIDDEN'); }
+    if (!p.secret) { await note(false, 'সিক্রেট বসানো হয়নি'); return res.status(403).send('FORBIDDEN'); }
+    if (p.mode === 'adgem') {
+      if (!verifyAdgem(req.originalUrl, req.get('host'), p.secret)) { await note(false, 'AdGem verifier নেই বা মেলেনি (Postback Key ঠিক আছে কিনা দেখুন)'); return res.status(403).send('FORBIDDEN'); }
+    } else if (!safeEq(g('secretParam', 'secret'), p.secret)) { await note(false, 'সিক্রেট মেলেনি'); return res.status(403).send('FORBIDDEN'); }
     const st = g('statusParam', 'status').toLowerCase();
     if (st && OK_STATUS.indexOf(st) < 0) { await note(false, 'অবস্থা "' + st + '", তাই ডায়মন্ড জমা হয়নি'); return res.send('OK'); }
-    const uid = g('uidParam', 'uid'), txid = g('txParam', 'txid'), amt = Number(g('amountParam', 'amount'));
+    const uid = g('uidParam', 'uid'), rawTx = g('txParam', 'txid'), amt = Number(g('amountParam', 'amount'));
+    const txid = p.txPerUser && rawTx ? uid + ':' + rawTx : rawTx;
     if (!uid || !txid || !Number.isFinite(amt) || amt <= 0) { await note(false, 'ইউজার আইডি, লেনদেন নম্বর বা পরিমাণ ঠিক নেই'); return res.status(400).send('BAD REQUEST'); }
     // আসল অফারওয়ালে ইউজারের আইডি আসে; পরীক্ষার জন্য ইউজারনেমও চলে
     const u = mongoose.isValidObjectId(uid) ? await User.findById(uid) : await User.findOne({ username: uid.toLowerCase() });
@@ -173,7 +188,7 @@ module.exports = function (app, d) {
       ok: true,
       items: list.map((p) => ({
         slug: p.slug, name: p.name, cat: p.cat, icon: p.icon, desc: p.desc, wallUrl: p.wallUrl, key: p.key, hasSecret: !!p.secret,
-        unit: p.unit, share: p.share, ptsMult: p.ptsMult, maxReward: p.maxReward, on: p.on,
+        unit: p.unit, share: p.share, ptsMult: p.ptsMult, maxReward: p.maxReward, on: p.on, mode: p.mode || 'secret', txPerUser: !!p.txPerUser,
         uidParam: p.uidParam, amountParam: p.amountParam, txParam: p.txParam, statusParam: p.statusParam, secretParam: p.secretParam,
         conversions: cm[p.slug] ? cm[p.slug].n : 0, paid: cm[p.slug] ? cm[p.slug].t : 0
       })),
@@ -195,7 +210,7 @@ module.exports = function (app, d) {
       const doc = {
         name, cat: b.cat, icon: S(b.icon, 4) || '🎁', desc: S(b.desc, 100), wallUrl, key: S(b.key, 200),
         unit: b.unit === 'pts' ? 'pts' : 'usd', share: N(b.share, 0, 100, 'শেয়ার %'), ptsMult: N(b.ptsMult, 0, 1e6, 'পয়েন্ট গুণক'), maxReward: N(b.maxReward, 1, 1e6, 'সর্বোচ্চ রিওয়ার্ড'),
-        on: b.on !== false,
+        on: b.on !== false, mode: b.mode === 'adgem' ? 'adgem' : 'secret', txPerUser: b.txPerUser === true,
         uidParam: P(b.uidParam, 'uid'), amountParam: P(b.amountParam, 'amount'), txParam: P(b.txParam, 'txid'), statusParam: P(b.statusParam, 'status'), secretParam: P(b.secretParam, 'secret')
       };
       const sec = S(b.secret, 200);
@@ -218,4 +233,4 @@ module.exports = function (app, d) {
 
   console.log('অফার API প্রস্তুত');
 };
-module.exports.helpers = { calcReward, isAdmin, safeEq, OK_STATUS, CATS };
+module.exports.helpers = { calcReward, isAdmin, safeEq, verifyAdgem, OK_STATUS, CATS };
